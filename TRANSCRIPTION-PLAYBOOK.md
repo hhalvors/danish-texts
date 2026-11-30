@@ -1899,6 +1899,247 @@ fetching; (2) a column- or page-break comment inserted with a blank line before 
 markers without the blank line; (3) a word divided across a column joins onto the last TEXT line, not onto the column
 marker.
 
+### Om Menneskets Udødelighed 1837 (2026-10-18): a resetting read by tesseract checks the RULES, not only the text
+`ebook-method/udoedelighed/` (P. M. Møller, MfL 1837, Fraktur, Google layer; staerkeres-ret's rules.py unchanged).  The 1856
+resetting (Efterladte Skrifter) was read by tesseract (`ocr1856.py`) and set beside every check (`vote1856.py`).  Lessons:
+1. **rules.py's tesseract votes repeat tesseract's own faults.**  `vote-W1`, `vote4-W2`, `vote-W-punct`, `tokens`, `vote-W-raw`
+   took tesseract's reading where the layer was right and the 1856 print agrees with the layer: „sine>fine“, „sin>fin“,
+   „gjentage>gientage“ (x3), „Hiin>Hisn“, „med>ed“ (15 of the 38 contradicted decisions).  The third and fourth readings
+   (deu_latf, frak2021) are the same engine on the same image, so their agreement with tesseract is not independent.
+   **Guard: no W decision may turn a word into the gi/ki or f-for-s class, or into a non-word, on tesseract-family votes
+   alone** (the staerkeres-ret lesson, now seen in a vote rule as well as in `frak`).
+2. **The `case` rule kept the layer's lower case** where both tesseracts and 1856 have a capital („hensyn“, „hovedet“,
+   „andet“, „uagtet“: 12 decisions).  Google's layer sometimes lowercases a Fraktur capital, so a case difference goes to the
+   image, not to a rule.
+3. **The resetting's tesseract shares tesseract's faults** (ø>o, k/s>f, I>J, gj>gi): an 1856 agreement with the 1837
+   tesseract on such a reading is one engine twice and must be discounted (`engine_fault()` in vote1856.py: 390 of 508).
+   An agreement with Google's layer against tesseract is independent evidence.
+4. A resetting still never decides on its own say-so: it is revised (1837 „Meningsyttring“, 1856 „Meningsfrihed“).  Hans
+   accepted only the SAFE subset as a rule (letters differ, the losing reading is no word, punctuation excluded: 242 of
+   1,472 open), to be audited by a blind sample.
+
+### Om Menneskets Udødelighed 1837, finished (2026-10-18): the blind page reading on a Fraktur journal essay
+`ebook-method/udoedelighed/` (104 pp., 22 page readers, 7 crop readers, route (c) of begrebet-noiagtighed).  Lessons:
+1. **The second face is SCHWABACHER, and it marks PROPER NAMES as a rule** (Hans at the image: every F-name has the
+   Schwabacher F, every ordinary F-word the Fraktur F).  Names are therefore not marked in the transcription; Schwabacher
+   on an ordinary word is emphasis (\textbf: „virkelig Tilværelse“ p. 70).  Letterspacing is rare (three words).  Weight
+   in a Google bitonal scan is ink, not face: readers' and crop readers' „heavy“ calls were wrong both ways (12 of 18
+   tagged spans plain; Kjendsgjerning(er) called heavy-bold twice and Fraktur at the image).  Decide faces by letterforms
+   (the capitals F, T, H, the round a/o/d of Schwabacher) on a sheet with a REFERENCE STRIP of both faces from the same
+   book, read by Hans or a reader told what to compare.
+2. **Blind readers MODERNISE and silently correct misprints**: most reader errors were 1837 spellings written the modern
+   way (skee → ske, Beskeed → Besked, Eenhed → Enhed, Conseqventser → Consequentser), and 16 misprints (ieg, knnne,
+   Kræft, hragt, Aaabenbaringer, Menneneskets in a title, turned n's) came out „right“.  The vote against the two
+   machines is what catches them; tell readers „never correct“ AND expect it anyway.
+3. **Bands cut between lines can still cut a line** (5 batches reported it): the omission check (both machines have a
+   word the reader lacks) catches the losses (p. 14 „det“, p. 62); run it on every batch.
+4. **Crop a word divided at a line end as BOTH lines.**  A one-line crop showed the first half, and 12 of 14 „third
+   reading“ items in the pilot were that.  The crop reader then writes `Følge=sætninger`; compare without = and -.
+5. **Controls cut the same way score as false misses**: 10 of 12 „missed“ sheet controls were divided words cropped
+   without the second half, and the readers were right.  Cut controls with the same crop function as the questions.
+9. **Emphasis found by two witnesses, not by readers' weight judgements.**  The 1856 resetting letterspaces what 1837
+   sets in Schwabacher: a script (emph.py: box width against the width predicted from the letters, plus the gaps between
+   letters, calibrated on one known case) gave 12 hits, 2 real.  The English translation (made from the 1837 print) gave
+   3 emphatic italics, 2 real.  Together they found both of the essay's emphases (virkelig Tilværelse p. 70, noget
+   Udødeligt p. 425), which the blind readers judging weight had not.  A translation made from the print is a good
+   emphasis witness; its italics on names also confirm the Schwabacher-names rule.  Check each hit at the image.
+7. **A crop reader can „correct“ a ligature**: Leibnitz is printed with the tz ligature at all six places; the crop
+   reader wrote „Leibniz“ five times, layer and tesseract agreed with it four times, and the vote applied it.  A reading
+   that two machines and a crop share can still be the normal form, not the print: check names and ligatures against
+   each other across the book (same word, same spelling everywhere?) before accepting a change.
+8. **The Fraktur I/J also stands alone**: the preposition (and pronoun) „I“ was read „J“ (pp. 24, 52); fromreads.py's
+   I/J rule covers word-initial J + consonant and the one-letter word.
+6. **vote2.py's tokens**: `[[16]]de` is one word; „**)“ is a note mark, not bold markup; the layer's z or : for a
+   line-end hyphen must be joined, and the running head dropped, before the vote — each cost a round of false checks.
+
+### Bemærkninger om den platoniske Dialog Parmenides 1920 (2026-10-20): Greek by tesseract grc, notes set whole, small capitals
+`ebook-method/platons-parmenides/` (Høffding, 65 pp., KB scan + ABBYY layer, Academy series; om-samfundets-vilkaar's pipeline).
+384 disagreements, OPEN 0; ~0.5M agent tokens for the transcription, ~0.4M for the translation.  Lessons:
+1. **Greek: run tesseract's Ancient Greek model (tessdata_best `grc`, now in `.tessdata/`; fetch it from
+   raw.githubusercontent.com where github.com is closed) as `grc+dan` at 400 dpi.**  It read 177 Greek words with almost
+   every accent right, where the KB layer gave Latin garble („rr|v év rcp o eortv“).  Swap the Greek in word by word by box
+   (`greek.tsv`, draft.py `words()`), then read every Greek run blind at 600 dpi and compare with grc: 24 of 62 runs differed,
+   mostly words grc had missed or read as Latin and breathings; settle those at 800 dpi.  Typical grc faults: ϑ for θ (set θ),
+   a missed article or particle (τὸ, καὶ, εἰ), δ for ῥ, a stray Greek word on a Danish speck (drop by context).
+2. **A rule that settles Greek checks must not settle the Latin inside them**: 'greek' passed „2111)“ for „211 D“ and a
+   „Polit,“ because both stood in a check whose draft side held Greek.  Require every non-Greek token in both readings.
+3. **ABBYY reads a raised ² as „1 2“** („Spinoza1 2.“, four pages) and a raised ¹ as „l“, „\“ or „ L“; and it drops the
+   stop or comma after a note figure (pp. 17, 22, 25, found only by the translators): after placing the notes, list every
+   footnote followed directly by a space and a word, and read each at the image.
+4. **Notes on an Academy page are best set whole from a reading** (patches.NOTES: the k-th note of page p into the k-th
+   \footnote/\footnotemark there): the type-size split failed where a note's lines held Greek (its boxes are body height)
+   and on one-line notes, and the left-over note lines stood in the text until the quote-balance sweep found them.
+5. **Small capitals from the layer itself**: ABBYY boxes the capital of a small-capital name apart („V ictor B rochard“,
+   „W ilamowitz -M oellendorff“); join and set \textsc by box adjacency (draft.py `sc_toks`).  Names are in small capitals at
+   their first mention and in the notes only (33 crops): do not extend \textsc to later mentions.  A reader's SC decision on a
+   word the draft already has in \textsc nests \textsc on each --apply: decide T.
+6. **macOS folds case**: a crop script that renders „P28-300.png“ (PDF 28) reads check.py's „p28-300.png“ (printed p. 28),
+   and silently crops the wrong page.  Name renders unambiguously („pdf28“).
+7. **A file written into the repo by `device_commit_files` could not be rewritten by python's `open(..., 'w')` on the device
+   VM (OSError 9)**; `cat new > file` worked.
+
+### Hansen, Relativitetsprincipet 1912 (2026-10-21): a phone scan, mathematics, figures, adjudication in the main session
+`ebook-method/hansen-relativitetsprincipet/` (31 pp. antiqua, Fysisk Tidsskrift, Hans's own Genius Scan shots at 150-200 ppi;
+the brandes-universitetsfilosofien route plus begrebet-noiagtighed's formula second reading).  ~0.86M agent tokens.
+1. **Estimate per page, not per reader: a blind page reader cost ~23k a page** (pilot 99k for 4 pp., twice the first
+   estimate); an agent's cost per page RISES with every sheet it holds, so ~4 pp. per reader is the cheapest size.
+2. **On a phone scan the two machines agree on only ~86% of words**, so a two-OCR collation leaves too much open; the blind
+   reading as base text left 368 of 8,758 words to settle (3.7%).
+3. **Settle the vote's leftovers in the MAIN session at line crops** (~2-3k tokens a sheet of 16 whole lines, 1500 px wide;
+   ~60k for 368 items) instead of a crop-reader agent.  Locate each crop by the reader's LINE (best difflib match among
+   tesseract's lines), not by the aligned word box: half-line crops from word boxes missed the word ~25% of the time; a
+   3-line band (linecrops.py BAND=70) caught the rest.
+4. **The vote still matters with a good reader**: 4 slips in 8,758 words (Fikstjerne, Mekanikken, rigtig for rigtigt, a »som«
+   lost at a line end) and one silent correction of a misprint (»del« for »det«) -- every one of them a word BOTH machines read
+   right.  Also run the reverse list (words both machines read where the reader has none): it found the lost »som«.
+5. **Worn t's** (cross-stroke gone) read as l or i in both machines (Minulter, Relalivitetsprincipet, Relativiteisteorien):
+   like the ø rule, an l/i-form that is no Danish word is t.
+6. **Upright variables**: this print sets math letters roman; `\usepackage{mathastext}` (after libertinust1math) gives
+   upright letters without touching the source; figure labels that are italic in the print then need `\mathit{}`.
+7. **Second reading of the mathematics from crops**: a display = the region between the text lines before and after it
+   (located by their words in tesseract's lines); inline = the line, padded ~35 px for built-up fractions.  Bands capped
+   at ~520 px cut tall displays: 7 of 70 items came back partial and had to be looked at; allow ~800 px for multi-row
+   displays.  Both readers independently flagged the print's slip H'x for H'y in eq. (5).
+8. **Figures as TikZ go in `figN.tikz`, never `.tex`** (make builds every .tex under texts/).  Trace coordinates in the
+   1000-px view's pixels (`x=0.11mm,y=-0.11mm`): with y inverted, rotation angles flip sign; `\foreach` lists cannot
+   hold coordinates with commas; `(\o,-\o)` with a negative \o is a parse error (use \pgfmathsetmacro).  Compare each
+   drawing beside its source crop before keeping it.
+9. **A reproduced figure** is cut from the sharper separate shot at native pixels, bounded by blank rows (fig5.jpg), and
+   listed in .gitignore with the transcription while the text is embargoed.
+
+### Ledende Tanker 1920, pp. 28-32 (2026-10-23): five phone shots, read in bands, no agents
+`texts/hoeffding/ledende-tanker/` (Hans's Genius Scan shots of his own copy, 150-190 ppi, ~1,950 words).  The Rydberg
+route: tesseract dan (tessdata_best, psm 6) and the Genius layer as pointers, every line read in the main session, then a
+word vote of the reading against both machines (0 slips; 104 candidates, all machine noise).  ~90k session tokens in all (the 15 band images ~30k of it).
+1. **On a curved phone shot, read in horizontal BANDS, not line crops.**  The lines rise toward the outer margin, so
+   tesseract's line boxes overlap and a stacked line-crop sheet shows each line twice, half-cut.  Three bands a page
+   (a third of the page height + 60 px overlap, native width, ~1.8k tokens each) read cleanly.
+2. **The machines fail together at the curled edge** (72% of lines differ between them, nearly all in the last two or
+   three words), so neither is copy-text there; the vote is still worth running for the inner words, where both are good.
+3. **The Genius layer misread the folio** (98 for 28): take page numbers from the image.
+4. Misprints inside quotations (»Zeemann«, »Mécanique Céliste«) are the author's or the quoted author's: transcribe as
+   printed and log; zoom 3x before deciding a letter.
+
+### Ledende Tanker 1920, whole book (2026-10-25): a HathiTrust Google scan, and order faults the collation cannot see
+`ebook-method/ledende-tanker/` (Høffding, 156 pp., HathiTrust PDF of Google's NYPL scan, no e-book; moderne-filosoffer's pipeline
+without its e-book parts).  ~0.82M agent tokens.  Lessons:
+1. **Google's layer gives some words the y of the line ABOVE** (most often next to a long dash), so draft.py sets them on the
+   wrong line; check.py calls the pairs `moved` and settles them, and the readers' crops show only one word.  31 such lines here,
+   found as open checks whose crops did not fit, rebuilt by patch from 3-line crops read in the main session (linecrops.py).
+   After OPEN 0 run `check.py BOOK --witness ocr --dropped` (it found a whole quotation the decisions had deleted, p. 106) and
+   `bigrams.py` (word pairs of the transcription the witness never has side by side; read only lines with a dash).
+2. **Copied pipelines carry their book's rules**: moderne-filosoffer's `--post` small-capitals rule set our part heads in
+   \textsc (its skip list did not know the new heading macros), and its signature regex missed this book's ("Høffding 2",
+   which put "Høffdin 6" into the text and a blank line before it).  Read every rule of a copied draft.py/--post once.
+3. **Google reads „ as `99` (9 places) and as `"“` + space (6 places)**; neither shows in the collation, which does not check
+   quote kind by default.  Map both in emit_line; grep the body for `"` before finishing.
+4. **The slant test can be blind**: a Latin phrase set italic in the earlier image reading scored like roman (0.92-0.94,
+   median 0.93) -- and at the crop it WAS roman in this copy.  Calibrate ITAL on a phrase seen italic in the SAME scan.
+5. **A pilot reader is the estimate**: 118k for 100 checks (~1.2k a check) against a guess of ~0.6k; readers of 15 sheets
+   cost ~147k each.  About 40% of crops still went to hand (dashes, specks, line ends): decide those from the readers'
+   LINE field in the main session (~227 decided in ~25k tokens), cropping only the residue.
+
+### Mindre Arbejder. Tredie Række 1913 (2026-10-25): a Google Books PDF, and a copied rule that never fired
+`ebook-method/mindre-arbejder-3/` (Høffding, 228 pp., 18 essays, ~100 footnotes; Google Books' own PDF of the Minnesota copy,
+600 ppi, Google layer; ledende-tanker's pipeline).  Lessons from the set-up and the pilot:
+1. **ledende-tanker's rules.py never applied `dash+`** (0 rule:dash+ in its decisions.tsv, though its header says the rule
+   settled dashes): with no e-book, the witness-only-mark branch called ebook_mid(), got None and RETURNED before the dash
+   rule.  Its dashes went to the readers instead (no harm, only cost).  Fixed here (fall through when no e-book: 324 dashes
+   by rule).  A copied rule must be shown to fire: count `rule:NAME` in decisions.tsv after the first --write.
+2. Opening that branch exposed `numbers` (e empty, witness only marks -> T), which would have settled every comma, stop and
+   quote only tesseract has, unseen: narrowed to lost note numbers.  Read every rule a fix newly lets through.
+3. **Google's layer drops the hyphen on a page's LAST line** here too (~30 "oprinde lige>oprindelige" checks), and reads a
+   line-end hyphen as `--` (For--) and specks as glued `*` (Oprindelighed*): fix the last two in the draft before cropping.
+4. Re-enabling footnotes in a pipeline that switched them off (NO_NOTES): restore the per-page counter reset (the CHECK
+   flags hook onto it), and count a plain digit as a mark only when GLUED to a word or mark (the den-store-humor rule's
+   optional space took enumerations, „nemlig 1) at“).  The essay titles in capitals made every first text line look small
+   to the note test (pp. 196, 202 went into a footnote whole): keep title lines out of it.
+5. Pilot: 100 checks, 108k (1.08k a check), controls 20/20, 38% to hand -- the same shape as ledende-tanker's.
+6. **reads.py decides T when the draft's reading appears in the reader's line, even when the witness's longer reading
+   (the same word + a long dash or a dot run the layer dropped) appears there too**: 21 such T decisions lost a dash or
+   „. . .“ (Vantro.“ —, „Brand“ —, univers . . .).  After every reads.py --write, list the T decisions whose witness has a
+   mark the draft lacks and look the mark up in the reader's LINE (the audit takes a minute and needs no image).  A
+   main-session „=„“ decision for a witness-only opening quote put a SECOND „ where the draft already had one (twice):
+   before writing =X for a mark, look at the draft's text there.
+7. **dash+ also takes the short rule that closes an essay** (tesseract reads it as —): the dash went into the next
+   essay's title („\essay{--- PLATONS SYMPOSION}“).  grep the titles and every essay's last line after --apply.
+8. **Footnotes set from blind readings** (notes.py): crop each page's foot from the printed rule (notecrops.py: a band of
+   ≤9 inked rows, skewed, one dense run of 150-800 px at 300 dpi), have two readers transcribe every note whole, and let
+   draft.py take the text above the rule as the body and the readings as the notes, put at the marks in order.  The
+   draft's own note detection had split notes, kept their first lines in the body and taken a German quotation for 8 notes.
+   Take the LOWEST rule only on pages where notes stand at the foot: on an essay's short last page the note rule stands
+   under the text, and a lower stray rule made both readers report „no note“ (pp. 77, 93).
+9. Google's layer also gives an opening „ as “ + space after a space (Goethes “ Faust“): 9 more by rule; and the space
+   before a stop that carries a note mark („Brødre“ .⁴)“).  Run the quote-balance scan BEFORE the translators.
+10. oefix.py's reviewed list has „stode → støde“: in a book of 1913 „stode“ is the plural past of staa (5 sites here).
+   Never run oefix.py --apply on a later-spelling book without reading its candidates.
+11. The slant test (ITAL 1.03 from ledende-tanker held: median 0.93) finds italic runs but starts them a short word
+   late (en *Stræben*, de *Betingelser*, I *den græske Etik*): read the word before every run at the crop.
+12. Cost, whole transcription: ~1.04M agent tokens (pilot 108k, five crop readers 638k, two note readers 210k, one page
+   reader 86k); the main session read ~25 crop sheets (openings, Greek, line crops, italics) itself.
+13. **check.py puts a witness-only mark AFTER the line break**, so a long dash printed at the END of a line goes to the
+   start of the next.  Inside a paragraph that is invisible; at a paragraph's end it opens the next paragraph
+   (»nogen. — / Ogsaa« became »nogen. / --- Ogsaa«: 52 here, 20 in ledende-tanker), and in verse it moves to the next
+   verse line.  The reverse fault comes from the same cause: where the print sets a dash FLUSH at the start of a line
+   inside a paragraph, the layer (which drops dashes) shows the first word indented by the dash's width, and draft.py
+   makes a paragraph there (8 false paragraph breaks here, 1 in ledende-tanker).  Test every paragraph-initial `---`:
+   ink left of the first word at 300 dpi (none: the dash belongs to the line before; check the ink after that line's
+   last word), and for a dash that is there, its x against the page's left margin (flush: no paragraph).  Mend with
+   patches.DASH_TO_PREV (moves the dashes to the end of the previous text line) and LAST.  Every book collated with
+   check.py against a dash-dropping layer can have both faults: run the test on the others.
+   Run across the repo the same day (every published transcription with a paragraph-initial dash, 61 cases in 16 books):
+   moderne-filosoffer 25 moved + 2 false breaks, spinozas-liv-og-laere 4 + 1, udvalgte-stykker 5 (»— —«), etik 2 + 1,
+   religioese-tanketyper 2 + 1, spinozas-ethica 1 false break, den-store-humor, humane-ethik, om-samfundets-vilkaar,
+   oplevelse-og-tydning and tydskland-efter-hegel 1 each (tydskland also 1 dash the print lacks); the rest right
+   (erindringer, mindre-arbejder-2, psykologiske-undersoegelser, skjaebne-og-forsyn, nyere-filosofis-historie).  The
+   cases are in ebook-method/BOOK/dashfix.tsv, applied by `ebook-method/collate/dashfix.py BOOK --write` after the
+   book's rebuild (idempotent).  Not checked: line-initial dashes INSIDE verse or quotations (mindre-arbejder-3 had one).
+14. **Suspended compounds**: »Verdens-« at a line end before »og Livsanskuelse« was joined into »Verdensog« (4 here).
+   grep `\b[A-ZÆØÅ][a-zæøå]{3,}(s|e)og\b` after every draft.
+15. **A page's first line can be lost** (p. 110, »40 Aar gammel blev Marcus ...«: a line beginning with a number, taken
+   for the folio).  The check that finds it: every page's layer against the transcription, runs of 3 layer words found
+   nowhere on the page or its neighbours (one run per footnote and section number is noise; read the rest).  Run it
+   on every book.
+16. **The page check had caught that line, and the main session decided it T** (a reader slip) without the crop.  A
+   reader who writes a whole line the transcription lacks has not slipped: decide every page-check difference of more
+   than a word at the crop.  The sampled rate went from 0 to 1 error (10 words) in 1,707 words.
+17. **A POST comment that quotes a VERSE entry's last line** (»Was ziemt denn der!«) made the verse wrap end INSIDE the
+   comment (p. 167: \end{quote} in the middle of a comment line, the verse lines left as prose).  Never quote a VERSE
+   first or last string in a comment.
+18. **Elided French articles** (»Rendez l'homme«, »de l'Académie«) were lost (3): compare the layer's `l'`, `d'`, `qu'`
+   with the transcription page by page.
+19. The ten translators' odd-spot lists (95 spots in 74,000 words; about two dozen real faults among them, the rest the print's own)
+   led to every check above: the layer check, the elision check, the dash test (52 dashes, 7 more false paragraph
+   breaks) came from looking at why a listed spot was wrong.  Reading every spot at a crop in the main session took 13
+   sheets of 8.
+
+### Om nogle religionsfilosofiske Arbejder 1903 (2026-10-26): a revised reprint as third reading, and a variants list
+`ebook-method/religionsfilosofiske-arbejder-1903/` (Høffding's university programme, 86 pp., 13 endnotes; Google Books PDF; ma3's
+pipeline).  Reprinted, revised, in Mindre Arbejder II (1905), already collated.  Agent cost 103k (one blind page reader); the
+rest (~30 crop sheets) in the main session.  Lessons:
+1. **A collated, REVISED reprint is a strong third reading if it is fenced**: it may decide only where it agrees with exactly
+   one OCR, and never a word division, a case difference, or a dash the reprint lacks -- the author's revisions run along
+   exactly those lines (selv om > selvom 18 times, dashes added and dropped).  rules.py's e-book vote (w1905.py feeds it):
+   293 of 424 decisions; an audit of 38 at crops found 0 wrong.  ma3's rules.py returned before dash+ whenever an e-book
+   exists; let it fall through where the reprint cannot place the spot.
+2. **Points of omission are a blind spot of BOTH OCRs**: ". . . ." was dropped 9 times by Google and tesseract together
+   (OPEN 0 never saw it); only reading every 1903/1905 difference at a crop found them (1905 has \dots there).  In a book
+   with no other witness, grep quotations of correspondents and letters for missing points and read those lines.
+3. **Read every edition difference at the image** (varsheets.py: the crop labelled with both readings; not blind, but the
+   question is only what 1903 prints): 115 of 121 rows; it found 12 transcription faults both OCRs shared and 7 misprints,
+   and it found 14 faults of the REPRINT's transcription (words split at a cut gutter, a garbled line, a false paragraph at
+   a page turn).  Check a doubtful reprint reading at the reprint's own scan (sheet1905.py) before calling it a revision.
+4. Google's layer read a page-final hyphen as a stop ("Livets Mod." | "sætninger"): TURN_DIVIDED covered 15 of 83 pages; a
+   stop at a page end before a lower-case word is the same fault.
+5. Endnote marks the layer gives as a bare ")" are lost: draft.py's "endnote marks: 11 of 13; missing: [6, 9]" is the list
+   to read at crops.
+6. \opage{N} before a \chapter* head prints [N] on the page BEFORE (the head starts a new page): put it after the head.
+7. The slant test cuts long italic titles into pieces (Esquisse ... | de la | religion ...): compare italic EXTENTS with any
+   other witness's italics (italext.py) and read the joins; the page check found 6 more runs cut short (all in the Noter).
+8. Compile test: never send pdflatex's stdout to FILE.out (that is hyperref's bookmark file; the next run dies on it); the
+   device VM lacks Danish babel and libertinus -- compile in the cloud container (apt texlive-lang-european) with the
+   font line removed and microtype's expansion off.
+
 ### No e-book: two OCRs (2026-10-03, Personlighetsprincipen i filosofin)
 
 When there is no e-book, make the draft from one OCR and collate it against another, independent one
@@ -1982,3 +2223,190 @@ had been collated, swept AND second-read by translation: 2.4 word errors per 100
 is not always an --apply artefact (p. 25 „er er“ was „er i“): a rule that removes doubled words must check the word
 AFTER the pair in the witness, or be read at the image; (2) a reader's bold calls are not reliable enough to count
 unchecked (1 of 8 checked was wrong), and heading macros give emphasis differences that are not errors.
+
+### Hans Brøchner, Brandes 1889 (2026-10-27): Project Runeberg's proofread pages as the e-book
+`ebook-method/hans-brochner/` (Brandes, »Hans Brøchner«, Essays. Danske Personligheder pp. 230-255, 26 pp., KB scan + ABBYY).
+Lessons:
+1. **Look on Runeberg before anything else.** Its pages marked "proofread at least once" are an e-book in this method's sense:
+   one printed line per `<br>`, `<i>` italics, page by page (runeberg.py caches, draft.py converts).  Against the KB layer
+   it left 19 disagreements in 4,887 words, one of them Runeberg's (Jouftroy for Jouffroy).  The whole Danish text cost
+   ~105k tokens of reading (one blind-crop agent, 42 crops + 2 spot pages).  Runeberg moves a word broken over a page turn
+   wholly to the next page and gives no paragraph break at a page top: take the turns from check.py --mark and the
+   paragraph from the layer's indentation.
+2. **The stroke-slant italics measure can fail on a whole face**: here 12 of 12 flags were wrong (the 1889 Gyldendal italic
+   leans little).  Where the e-book marks italics, read its spans at crops instead of trusting the measure.
+3. **Translating found two misprints after OPEN 0** (»fortabt i | i Glæden«, »frem; let«) that both readings shared:
+   the 6c rule holds even for a 26-page piece.
+4. `\endrule` is already a LaTeX command; the template's closing rule is `\closingrule`.
+
+### Henri Bergson's Filosofi 1914 (2026-10-27): a SAGA e-book against a HathiTrust Google layer, the notes read whole
+`ebook-method/bergsons-filosofi/` (Høffding, [VIII] + 70 pp., 52 endnotes; HathiTrust PDF of Google's scan of the Minnesota copy;
+SAGA epub as base).  ~0.47M agent tokens for the transcription (two crop readers ~100k each, notes reader ~160k, page reader
+~100k); translation inline.  Lessons:
+1. **Google's layer boxes every comma, stop, parenthesis and quote apart** ("tydelig ,", "( p. 54. )", "„ Den"): with
+   SPACING 'strict' each became an open check (2,330 of 2,386).  `pagemap PUNCT_GLUE = True` (new in collate/check.py) glues a
+   token of closing marks to the word before and one of opening marks to the word after; OPEN fell to 231 with no image read.
+   Use it on every Google/HathiTrust layer.
+2. **An e-book without page breaks needs no page markers in the draft**: check.py aligns the whole book; markers at p. 1 and
+   p. 63 sufficed and `--mark --write` set 69 of 69 exactly.  But --mark sets the turn at the first LETTER of a page, so an
+   opening „ or ( printed at a page head stays on the page before (pp. 29, 34): after --mark, grep lines that end in „ or (
+   just before a `% --- p.` marker and move the mark by POST patch.
+3. **165 of the 231 checks were long dashes the layer drops**: settled by rule after a BLIND audit of 25 of them mixed into the
+   crop sheets (25/25 present).  An audited rule is far cheaper than reading every dash; the audit is what makes it a decision.
+4. **The SAGA e-book is an OCR and had real slips** the layer exposed: besider (bestrider), Udvikligshypotesen, „og Mening“
+   (al), a dropped „til“, a semicolon for a comma, „Dét“ for Det.  It also SHARED misprints with the layer (Fremstiling,
+   Memoire, motrîce, Øjeblikkke, Hjærneprocesserne): the unattested-word sweep found those.
+5. **The endnotes were read whole and blind and set from the reading** (notesread2tex.py), compared word by word with the
+   e-book and the layer (notescmp.py).  The reading supplied what neither machine text has (letterspaced names, the edition
+   figures ⁸/³, accents, Bibliothèque); the e-book exposed the reader's own slips (l for I in Iagttagelse; an italic
+   „München.“ that a zoom showed roman).  A word the reader alone asserts is a claim to check, as with crop readers.
+6. **Letterspacing measured from the layer's word boxes** (spacing.py: share of white columns inside each box at 300 dpi):
+   body median 0.11, the top body words narrow-letter words (Tilsidst, Tiden) -- no spacing; in the notes the personal names
+   stood at 0.24-0.32, which confirmed the reader's <s> marks one by one.
+7. **The slant measure is blind in small type**: it called nearly every italic title in the notes roman; in the body its only
+   flags were words after an opening „ (the quote's slant), all upright in blind crops.  Do not decide italics in notes by it.
+8. **A word attested elsewhere in the corpus can still be a misprint**: „dennne“ (p. 4) passed the sweep because two Brøchner
+   volumes carry it.  grep for tripled letters (`([a-zæøå])\1\1`) after every build: it gives dennne and Øjeblikkke at once.
+   (texts/brochner/philosophiens-historie-1 and -2 have „dennne“: a repair-queue candidate.)
+9. Translating found four more misprints after OPEN 0 and the sweep (dennne; „forberedte Hindringer“ for Handlinger, a real
+   word in the wrong place; „son object“; „(-rattacher“): read every translator's odd spot at the image (zoom.py, 7 crops).
+
+### Formel Logik 1907 (2026-10-29): notation read blind in full, residue at the image
+`ebook-method/formel-logik/` (Høffding, 48 pp., HathiTrust Google scan; ledende-tanker's pipeline; ~1.3M agent tokens).  Lessons:
+1. **A patch renumbers check keys.**  check.py names same-text checks on a page `p|e>w`, `#2`, `#3` in order; a draft patch
+   that removes or adds one such disagreement shifts the numbers of the rest, so a W or =text decision can silently move
+   to another place.  After every new patch, re-verify each W/= decision whose base key is shared on its page by its
+   context in `checks-all.tsv` of the EMITTED (unapplied) draft.  `--unapplied` run on the applied file reports such moved
+   names too: read its hits before believing them.
+2. **Google's layer drops the hyphen on a page's last line** here as well: the W decisions for "ude lade" etc. could not
+   join a word across the page marker.  Join by patch with the % convention (8 places); `--splits` finds the rest.
+3. **Notation**: blind line readers (NOTATION-BRIEF.md) + a three-way vote (reader, layer, tesseract: vote.py) settle most
+   differences; short display lines align badly with the draft by token (they match text lines elsewhere), so set
+   schemes WHOLE from region readings (notatex.py, schemes.tsv) instead of patching them token by token.
+4. **On lines of notation both OCRs fail together** (Google's layer reads = as ~ or drops it, tesseract reads = as —, Cyrillic
+   look-alikes, joined letters "Pog Q"), so the two-OCR collation cannot settle them: read EVERY notation line blind (296 lines
+   + 17 schemes, six readers, 12/12 planted controls), compare by token alignment, vote reader / layer / tesseract, and settle
+   only the residue at not-blind crop sheets in the main session.  No rule may settle a check on a notation line (nota.py).
+5. **The draft turns compound hyphens into long dashes** ("Ikke --- Menneske"): the layer boxes the hyphen apart and draft.py
+   makes every free-standing "-" a dash.  Sweep "X --- Y" against both OCRs' hyphenated forms.
+6. **Paragraph-initial long dashes: the lesson-13 ink test was right 14 of 14** (8 dashes ending the paragraph before, 6 flush
+   inside a paragraph); run it on every Google-layer book.
+7. **Italics by the slant test need every run read at the image**: the test misses the first word(s) of an italic sentence
+   (capitals, short words) and stops before short words, and it gave 4 false positives; merging across short words and
+   widening by a lower threshold changed little.  Crop each run's whole line with its first and last word boxed -- and
+   locate the crop by the run's position, not by the first matching word (two crops here showed the wrong "Grund"/"Denne").
+8. Crop sheets for the main session WITH the readings printed beside each crop (draft / reader / tesseract) settled ~250
+   items cheaply (z-, p-, f-, it-sheets); blind readers were kept for the notation and the sampled page check, the latter
+   with two control errors planted in the compared copy (pagecheck.py plant()).
+
+### Filosofien i Norden 1919 (2026-11-29): three machine readings, none proofread, and a vote with an audit
+`ebook-method/filosofien-i-norden/` (Anathon Aall, Norwegian riksmål, 380 pp., NB scan; set-up and pilot only so far).
+1. **An unproofread Runeberg text is still worth fetching.**  Runeberg gives many NB volumes a NEW OCR of NB's images:
+   a third engine, independent of NB's ALTO.  Here it was the BEST of three (NB's ALTO garbled: s→3, a→2, æ→z).
+2. **tesseract tessdata_fast nor+dan** is as good as tessdata_best on clean antiqua at 400 dpi and 4x faster
+   (~13 s a page single-threaded; resolution makes no difference).  The device shell kills background jobs: run in
+   resumable foreground chunks (ocr.sh SECONDS).
+3. **Vote, then AUDIT every accepting rule in the pilot** (vote.py, sheets.py pilot): RB = TS 4/4, RB = NB 3/4,
+   NB = TS against RB only 4/6.  The failures are SHARED faults of the other engines, so a two-against majority is not a
+   rule: Danish/Norwegian language models read Swedish ä as å, ö as ø, German ü as ii; Runeberg and NB both read an
+   old-style figure 1 as i („iste“ for „1ste“).
+4. **tesseract shows small capitals** as capitals of two sizes („LunDBOrG“) where the other readings normalise them
+   („Lundborg“): a cheap detector (3/3 in the pilot).  Runeberg breaks LETTERSPACED words into fragments („gstan“).
+5. Box a word divided at a line end on BOTH lines; never place a box by counting words in a line that holds a
+   letterspaced word.  **Runeberg sets a divided word whole at the START of its second line** (with the hyphen); NB's ALTO
+   at the end of the first: map Runeberg lines to NB lines by their aligned words (vote.py v2), never by line count (the
+   two disagree on the number of lines on 1 page in 5).
+6. **Letterspacing is measurable from NB's word boxes**: the white columns between letters, median 2–6 px for roman,
+   10–14 px letterspaced at 400 dpi (vote.py `gaps`).  Runeberg also spells spaced words out („i d e n t i t e t s
+   1 æ r e“): join such runs against tesseract's whole word before aligning.
+7. **A second tesseract is not an independent witness of the first.**  tessdata_best (line crops, even with swe+deu)
+   repeats tessdata_fast's „→, ä→å, ü→ii, †→+ and small capitals→CAPITALS (line4.py, vote4.py).  Two tesseracts may
+   overrule the third engine only where its word is no word and theirs is (a lexicon of unanimous readings), never
+   in a word-for-word swap (føie/føle, levet/løvet).
+8. **Printer's signatures** („Vid.-Selsk. Skrifter. II. H.-F. Kl. 1918. No. 1.  5“, every 16th page) are not text: drop
+   them with the running heads, from every reading.
+9. **Two engines agreeing is not safe where the third has a diacritic they lack.**  In the batch audits RB = NB
+   failed 3 of 12, every time against TS's ø/ö (RB and NB read ø as e or o: „fere“, „forstudier“) or case: open that
+   sub-class (vote4 nb-diac) and keep the rest.  Audit every accepting rule in every batch: 133 audits over 18 rules
+   found exactly the rules that needed narrowing.
+10. **Measured costs (2026-11-29):** a blind reader of 78 line crops on 10 sheets, ~120k tokens (~1.5k a crop);
+   a second reader of hard (enlarged) crops ~2k a crop; style grids of 24 word crops a sheet ~370 tokens a word.
+   Detector precision at the image: small capitals (TS capitals, NB capitals, letter-height geometry) 276/278;
+   letterspacing gap test 90 %.  Small-capitals recall needs its own probe: 3 of 120 unflagged capitalised words.
+11. **Draw the box padded** (~0.4 x-height): readers otherwise leave out a „ or a note numeral just outside it.
+   A misplaced box costs a second reading: re-crop it with the whole printed line boxed, to be transcribed whole.
+12. **A running-head filter must not look for the title's words in the text** (draft stage, 2026-11-29).  vote.py's
+   headline() used pagemap.HEAD („filos…“, „norden“) on the first 3 and last 2 lines of every page, and silently dropped
+   9 real lines — a section head and 8 note or body lines that happened to say „filosofiske“.  At the top match only the
+   head's own furniture (year, „No.“, author, short title WITH the folio); at the foot only signatures and 1-2 digit
+   sheet numbers.  Count what the filter drops, per page, before trusting a vote built on it.
+13. **A blind read is a reading of a BOX, not of a token: align it** (draft.py apply_decisions).  Match the read's
+   outer words against the target's neighbours (letters equal, or ratio >= 0.6) and give the target what is left.
+   Pasting the read over the token duplicated neighbours; plain difflib on a one-word read against a 15-token window
+   gives one big 'replace' and aligns nothing.  Then handle what is left by kind: a note mark RB set apart („form“ „1.“
+   read „form^1.“), a stop set apart, the second half of a divided word only („fentlige“ for „offentlige“: keep the
+   first half), split or glued words.  Let a read DELETE only a token with no lower-case letter (IS, °S, •), never a
+   numeral: the box may simply sit on the next word.
+14. **NB's ALTO FONTSIZE is not the type size**: body text came out as 8 pt on some pages, a note's last line as 9.  The
+   line spacing is (notes and petit ~55 px, body ~78 px at 400 dpi); the notes begin at the body -> small step after the
+   rule (>= 100 px), or at a numeral line.  Map OCR lines to ALTO lines by the boxes of their words, and drop a mapping
+   that runs back up the page.
+15. **A Swedish-letter rule needs the language of the line.**  „RB keeps ä/ö where NB = TS read å/ø“ is right in Swedish
+   and German, and right for Swedish and German TITLES inside Norwegian sentences; but RB also reads a Norwegian ø as ö
+   („förste“, „söndenfor“).  Take ø for ö only where both other engines read ø or the ø-form is a lexicon word.
+16. **Notes need marks found three ways**: the numeral glued to a word („land1.“), a YEAR with the mark glued („18901.“ =
+   1890 + note 1: ocrdiff found it), NB's „*“ or a lone „1.“ that NB reads „*.“.  Assign by numeral where it is free,
+   else by order; whatever is still unplaced goes to the image, not to a guess.
+17. **Read notes whole, but expect the vote to have done most of it** (notes stage, 2026-11-29).  One blind reader per
+   page's note block (strip from the ALTO note zone, 1560 px wide), one line per note with markup; a script aligns the
+   read with the draft's note tokens and accepts a word where the reader equals the draft or any machine reading, sends
+   the rest to a second reader as boxed whole lines.  Here: 99.0 % equal, 3 spots left after the second round; 115-134k
+   tokens per 8 sheets.  Let the readers' note numerals and `cont` lines decide where notes begin: the geometry had made
+   false starts at continuation lines opening with a figure.
+18. **Cut strips to the paper by ink, never to the OCR's last line**: the ALTO lost a note's first line (both readers
+   missed it) and a strip stopped above a note; check each strip's coverage of the draft's words (< 95 % = read again).
+19. **Body strips at ~240 dpi suffice to find raised note numerals**; an ink detector for them does not (in antiqua the
+   ends of r, e, s look like raised blobs).  Crop only the lines between the neighbouring marks.
+20. **Audit blind reads against divisions**: a read whose box sat on the line-end half of a divided word („uni-“) replaced
+   a good RB word („historie2.“).  List every decision that reads „…-“ where the token is a whole word: 4 of 7 were this.
+21. **A whole-line read is a read of a box, too** (structure stage): align it with the RB line it fits best, the target's
+   line or the one above or below (a box spanning two lines began a line early on p. 34 and would have duplicated that
+   line); if the best fit does not hold the target, apply nothing and log it.  A box that holds the running head or
+   blank paper is evidence that its target token is junk.
+22. **Ask the face of the heads at the image, on all of them**: a single spot-page reader called them sans-serif, the
+   structure reader saw serif on all 73.
+23. **Check every Indholdsoversyn entry against the body's heads by script, before any image** (2026-11-29): take the
+   contents page from the proofread e-book, find each entry's head in transcription.tex and the \opage it falls under.
+   Free, and it found four heads the geometry had not set as heads (all at a page top or after a page-turned paragraph;
+   draft.py now makes a body line that opens a TOC entry of its page, ±1, a head: no false positives), a chapter whose
+   head the print never set (p. 316: only a short centred rule, which all three OCRs drop), and three wording differences
+   between contents and head.  Record both readings; never normalise one to the other.
+24. **A control is also a recall probe**: one of two unanimous control lines came back letterspaced („Folkefiende.“),
+   which the style detectors had missed.  Engine agreement says nothing about emphasis; when a control shows a style
+   the draft lacks, say so in the header as unmeasured recall, not as a fixed site.
+25. **Front matter from a proofread e-book still needs its emphasis read at the image**: Runeberg's proofread Forord
+   marks no emphasis; the print letterspaces four words and italicises the signature.  A whole read of the 2-3 pages of
+   running prose (~70k tokens with spots) is the right size; the contents pages are checked by script (item 23).
+26. **An index is checked against the body, not read** (Register, 2026-11-30): parse both OCRs into entries (cut the
+   columns at the gutter for tesseract first: page-wide it runs the two columns into one line), vote figure by figure,
+   and test every page reference by script: does the entry's word occur on that page of transcription.tex?  Of ~4,200
+   references, 3,182 were settled that way for nothing, ~440 more by the body choosing between two readings; only ~215
+   went to the image, as line crops of the entries concerned (2 readers, ~260k).  An index's subject entries often
+   point to pages without the word: agreement of both OCRs there is accepted, not sent to the image.
+27. **References in an index ascend: check it** (free).  A fall within an entry is a head both OCRs lost or two entries
+   run together, and no vote between OCRs can see it (both read the same lines).  24 such entries in 1,243.
+28. **A crop of an entry can show the wrong entry**: when the read's head is not the entry's, do not settle the entry's
+   figures from it; place the entry it shows (if the vote lacks it) and take its figures out of the other.
+29. **An OCR-confusion map must not turn words into figures** (Register, 2026-11-30): mapping I l i O o g S B t r to
+   digits to rescue garbled page numbers also made „Biologi“ 8101091 and „Troen“ 110en, and ~50 entries were silently
+   folded into the one above.  Nothing but the ascending-order check (item 27) showed it.  Apply such a map only to a
+   token that already holds a real digit, or is three characters or fewer.
+30. **A junk box's blind read catches the line beside it** (page check, 2026-11-30): a running-head remnant („IS“) sent
+   to a reader came back as the first word of the line below, and the draft printed that word twice at 19 page tops.
+   List by script every decision on a token no witness read whose text equals a neighbour's; the page check found the
+   first one only because it fell on a sampled page.
+31. **The emphasis detectors' typical faults, and the book-wide rules the sample justified**: a letterspaced run comes
+   back in pieces, the short words inside it unmarked (merge pieces over ≤2 words of ≤3 letters; a single-letter \emph
+   is no evidence); a name in small capitals comes back with only one word marked (extend the run over initials, „von“
+   and the first names the book's own runs use).  Check each rule against the sample's readings both ways: the merge
+   made „og \emph{i}“ wrong on p. 197 until single letters were excluded.

@@ -1,0 +1,142 @@
+#!/usr/bin/env python3
+"""vote.py (2026-11-29) -- three-way word vote for Aall, Filosofien i Norden: Project Runeberg's OCR (RB, the base text),
+Nasjonalbiblioteket's ALTO (NB, with word boxes) and tesseract nor+dan (TS, ocr.sh).  All three are machine readings of
+the SAME NB images by three different engines.  Nothing here reads the print: it decides what a reader must look at.
+
+    python3 ebook-method/filosofien-i-norden/vote.py [FIRST LAST]      PDF pages (default 11-373: the body text)
+      -> .parts/vote/tokens.tsv   every RB token: id, pdf, zone, line, rb, nb, ts, class, box
+         .parts/vote/summary.txt  counts by class
+
+Classes (a token is ACCEPTED, as RB reads it, only in the first group):
+  agree        RB = NB = TS (exactly, case and attached punctuation included)
+  maj-ts / maj-nb  RB = TS or RB = NB exactly (the other reading differs)
+  sv-shared    RB has ä/ö/Ä/Ö/ü where NB and TS have å/ø/a/o/u and are otherwise equal: the Danish/Norwegian language
+               models' shared fault (measured 2026-11-29: Swedish quotations); RB kept
+  OPEN classes (to the image):  two-against  NB = TS ≠ RB;  split  all three differ;  alone  neither NB nor TS has an
+               aligned token;  notemark  RB's token ends in a digit glued to a word (a note mark?) and the others differ
+Each token's box (pixels on the 400-dpi canvas) is its NB word's box, or, where NB has no aligned word, the span from the
+previous to the next aligned word (boxkind 'interp').  Running heads and bare folios are dropped from all three by
+pagemap.HEAD.  Zone 'note' = Runeberg lines from the first line that opens "N<TAB>" (a footnote) to the page end."""
+import os, re, sys, difflib, collections as C, xml.etree.ElementTree as ET
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
+import pagemap as pm, runeberg
+K = pm.DPI / 254
+def low(w): return re.sub(r'[^\wæøåäöüé]', '', w.lower())
+def headline(s, i, n): return (i < 3 or i >= n - 2) and re.match(pm.HEAD, s.strip())
+def rb_tokens(n):
+    L = [l for l in runeberg.text(n).split('\n')]
+    ne = [i for i, l in enumerate(L) if l.strip()]
+    out, zone, lo = [], 'body', 0
+    for k, i in enumerate(ne):
+        l = L[i]
+        if headline(l, k, len(ne)): continue
+        if re.match(r'^\s*(\d{1,2}|\*)\t', l): zone = 'note'
+        ws = l.replace('\t', ' ').split()
+        for j, w in enumerate(ws): out.append(dict(w=w, line=i, zone=zone, lo=lo, wo=j, nw=len(ws)))
+        lo += 1
+    return out
+def nb_tokens(n):
+    r = ET.parse(os.path.join(pm.PARTS, 'alto', '%04d.xml' % n)).getroot(); lines = []
+    for ln in r.iter():
+        if not ln.tag.endswith('TextLine'): continue
+        ws = [e for e in ln if e.tag.endswith('String') and (e.get('CONTENT') or '').strip()]
+        if ws: lines.append((ws, any(x.tag.endswith('HYP') for x in ln)))
+    out = []; carry = None; global NBLINES; NBLINES = []
+    for k, (ws, hyp) in enumerate(lines):
+        if headline(' '.join(e.get('CONTENT') for e in ws), k, len(lines)): continue
+        NBLINES.append([tuple(float(e.get(a)) * K for a in ('HPOS', 'VPOS', 'WIDTH', 'HEIGHT')) for e in ws])
+        for j, e in enumerate(ws):
+            b = [float(e.get(a)) * K for a in ('HPOS', 'VPOS', 'WIDTH', 'HEIGHT')]
+            t = dict(w=e.get('CONTENT'), box=(b[0], b[1], b[0] + b[2], b[1] + b[3]))
+            if carry is not None and j == 0:                  # second half of a word divided at the line end
+                carry['div'] = len(carry['w']); carry['w'] += t['w']; carry = None; continue
+            out.append(t)
+            if hyp and j == len(ws) - 1:
+                if t['w'].endswith('-'): t['w'] = t['w'][:-1]
+                carry = t
+    return out
+def ts_tokens(n):
+    f = os.path.join(pm.PARTS, 'ocr', '%04d.txt' % n)
+    if not os.path.exists(f): return []
+    L = [l for l in open(f, encoding='utf-8').read().split('\n') if l.strip()]
+    s = '\n'.join(l for k, l in enumerate(L) if not headline(l, k, len(L)))
+    s = re.sub(r'(\w)[-¬]\s*\n\s*(\w)', r'\1\2', s)          # tesseract keeps line-end divisions: join them
+    return [dict(w=w) for w in s.split() if w != '|']
+def align(a, b):
+    m = {}
+    for t, i1, i2, j1, j2 in difflib.SequenceMatcher(None, [low(x['w']) for x in a], [low(x['w']) for x in b],
+                                                     autojunk=False).get_opcodes():
+        if t == 'equal' or (t == 'replace' and i2 - i1 == j2 - j1):
+            for k in range(i2 - i1): m[i1 + k] = j1 + k
+    return m
+SV = str.maketrans({'ä': 'å', 'ö': 'ø', 'Ä': 'Å', 'Ö': 'Ø', 'ü': 'u'}); SV2 = str.maketrans({'ä': 'a', 'ö': 'o', 'Ä': 'A', 'Ö': 'O'})
+QQ = str.maketrans({'’': "'", '‘': "'", '`': "'", '”': '"', '“': '"', '″': '"'})
+def key(w, who):
+    """what a reading's glyph choices can be trusted for: RB's curly apostrophe = a straight one; TS sets < > for « »;
+    NB's guillemet DIRECTION is unreliable (it reads the opening » as «), so NB guillemets match either direction"""
+    if w is None: return None
+    w = w.translate(QQ)
+    if who == 'ts': w = w.replace('<', '«').replace('>', '»')
+    if who == 'nb': w = w.replace('»', '«')
+    return w
+def classify(r, a, t, adiv=None):
+    if a == r and t == r: return 'agree'
+    if t == r: return 'maj-ts'
+    if a == r: return 'maj-nb'
+    if re.search('[äöÄÖü]', r) and a is not None and a == t and a in (r.translate(SV), r.translate(SV2)): return 'sv-shared'
+    if re.search(r'[^\W\d_]{2,}\d$', r) and (a is None or not re.search(r'\d$', a)): return 'notemark'
+    kr, ka, kt = key(r, 'rb'), key(a, 'nb'), key(t, 'ts')
+    if kt == kr or (ka is not None and ka == key(r, 'rb').replace('»', '«')): return 'equiv'
+    # a word divided at a line end: NB joined it there (adiv = letters before the turn); RB kept the division's hyphen
+    if adiv and '-' in r and a and '-' not in a:
+        h = r.index('-')
+        if h == adiv and r.replace('-', '', 1) in (a, t): return 'division'
+    # a note mark: RB glues the superscript digit to the word; TS reads it as ! 1 l ) *; NB drops it
+    m = re.fullmatch(r'(.*[^\W\d_])(\d)([^\w]*)', r)
+    if m and ((t and re.fullmatch(re.escape(m.group(1)) + r'[!1l)*\'"]?' + re.escape(m.group(3)), t)) or
+              (a and a == m.group(1) + m.group(3))): return 'mark'
+    if a is not None and a == t: return 'two-against'
+    if a is None and t is None: return 'alone'
+    return 'split'
+def page(n):
+    R, A, T = rb_tokens(n), nb_tokens(n), ts_tokens(n)
+    ma, mt = align(R, A), align(R, T); rows = []
+    idx = sorted(ma)
+    for i, x in enumerate(R):
+        a = A[ma[i]]['w'] if i in ma else None; t = T[mt[i]]['w'] if i in mt else None
+        if i in ma: box, kind = A[ma[i]]['box'], 'exact'
+        else:
+            p = max([k for k in idx if k < i], default=None); q = min([k for k in idx if k > i], default=None)
+            bp = A[ma[p]]['box'] if p is not None else None; bq = A[ma[q]]['box'] if q is not None else None
+            if bp and bq: box = (min(bp[0], bq[0]), min(bp[1], bq[1]), max(bp[2], bq[2]), max(bp[3], bq[3]))
+            else: box = bp or bq or (0, 0, 0, 0)
+            kind = 'interp'
+            if x['lo'] < len(NBLINES):                   # place it by its position in its printed line
+                bl = NBLINES[x['lo']]
+                if len(bl) == x['nw']: b = bl[x['wo']]; box, kind = (b[0], b[1], b[0] + b[2], b[1] + b[3]), 'pos'
+                else: box, kind = (min(b[0] for b in bl), min(b[1] for b in bl), max(b[0] + b[2] for b in bl),
+                                   max(b[1] + b[3] for b in bl)), 'line:w%d/%d' % (x['wo'] + 1, x['nw'])
+        rows.append(dict(id='%04d-%03d' % (n, i), pdf=n, zone=x['zone'], line=x['line'], rb=x['w'], nb=a or '', ts=t or '',
+                         cls=classify(x['w'], a, t, A[ma[i]].get('div') if i in ma else None), box=','.join('%d' % v for v in box), kind=kind))
+    body = [r for r in rows if r['zone'] == 'body']
+    if body and body[-1]['rb'].endswith('-') and body[-1]['cls'] not in ('agree', 'maj-ts', 'maj-nb'):
+        body[-1]['cls'] = 'turn'                    # a word divided over the page turn: the draft joins it to the next page
+    for r in rows:                                   # small capitals: TS sets them as capitals of two sizes (LunDBOrG)
+        rl, tl = re.sub(r'[\W\d_]', '', r['rb']), re.sub(r'[\W\d_]', '', r['ts'])
+        r['sc'] = int(len(rl) > 2 and tl.lower() == rl.lower() and rl[0].isupper() and sum(c.isupper() for c in tl[1:]) >= 2
+                      and not rl.isupper())
+    return rows
+ACCEPT = ('agree', 'maj-ts', 'maj-nb', 'sv-shared', 'equiv', 'division', 'mark', 'turn')
+if __name__ == '__main__':
+    a, b = (int(sys.argv[1]), int(sys.argv[2])) if len(sys.argv) > 2 else (11, 373)
+    out = os.path.join(pm.PARTS, 'vote'); os.makedirs(out, exist_ok=True); cnt = C.Counter(); zc = C.Counter(); N = 0; SC = 0
+    with open(os.path.join(out, 'tokens.tsv'), 'w', encoding='utf-8') as f:
+        f.write('id\tpdf\tzone\tline\trb\tnb\tts\tclass\tbox\tboxkind\tsc\n')
+        for n in range(a, b + 1):
+            for r in page(n):
+                N += 1; SC += r['sc']; cnt[r['cls']] += 1; zc[(r['zone'], r['cls'] in ACCEPT)] += 1
+                f.write('\t'.join(str(r[k]) for k in ('id', 'pdf', 'zone', 'line', 'rb', 'nb', 'ts', 'cls', 'box', 'kind', 'sc')) + '\n')
+    s = ['%d tokens, PDF %d-%d' % (N, a, b)] + ['  %-12s %7d  %5.2f %%' % (k, v, 100 * v / N) for k, v in cnt.most_common()]
+    s += ['  small-capitals candidates (TS): %d' % SC]
+    s += ['  zone %-5s %s: %d' % (z, 'accepted' if ok else 'OPEN', v) for (z, ok), v in sorted(zc.items())]
+    open(os.path.join(out, 'summary.txt'), 'w').write('\n'.join(s) + '\n'); print('\n'.join(s))

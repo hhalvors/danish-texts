@@ -1,0 +1,70 @@
+#!/usr/bin/env python3
+"""sheets.py (2026-11-29) -- blind crop sheets for Aall, Filosofien i Norden, from .parts/vote/tokens.tsv.
+
+    python3 ebook-method/filosofien-i-norden/sheets.py pilot [SEED]
+        a PILOT sample (one reader): open checks of every class, an AUDIT of every accepting rule (to measure it before
+        it is trusted), small-capitals candidates, and two CONTROLS (unanimous words of known reading)
+        -> .render/aall-<TAG>-NN.png (8 crops a sheet; each crop = the printed line(s), the spot boxed in red,
+           labelled "ID  p. N"), .render/aall-<TAG>-spot-{a,b}.png (one whole page in two halves, for the typography)
+           .parts/sheets/<TAG>-key.tsv (the machine readings: NEVER shown to a reader)
+Images: pagemap.IMG (pdfimages -j from the scan; ocr.sh makes them)."""
+import os, sys, csv, random, re
+from PIL import Image, ImageDraw, ImageFont
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); import pagemap as pm
+R = list(csv.DictReader(open(os.path.join(pm.PARTS, 'vote', 'tokens.tsv'), encoding='utf-8'), delimiter='\t',
+                        quoting=csv.QUOTE_NONE))
+OUT = os.path.join(pm.BOOK, '.render'); KEYD = os.path.join(pm.PARTS, 'sheets'); os.makedirs(OUT, exist_ok=True); os.makedirs(KEYD, exist_ok=True)
+L = lambda s: re.sub(r'[^\wæøåäöüéÆØÅÄÖÜ]', '', s)
+try: FONT = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', 26)
+except Exception: FONT = ImageFont.load_default()
+EXT = {}
+def textblock(n):                                       # the page's text block, x extent, from the aligned NB boxes
+    if n not in EXT:
+        xs = [tuple(map(int, r['box'].split(','))) for r in R if int(r['pdf']) == n and r['boxkind'] == 'exact']
+        EXT[n] = (min(b[0] for b in xs) - 20, max(b[2] for b in xs) + 20) if xs else (150, 2330)
+    return EXT[n]
+def crop(r, W=1400):
+    n = int(r['pdf']); x0, y0, x1, y1 = map(int, r['box'].split(','))
+    im = Image.open(os.path.join(pm.IMG, '%04d.jpg' % n)).convert('RGB'); a, b = textblock(n)
+    h = max(40, y1 - y0) if r['boxkind'] in ('exact', 'pos') or r['boxkind'].startswith('line') else 60
+    top, bot = max(0, y0 - int(0.9 * h)), min(im.height, y1 + int(0.9 * h))
+    c = im.crop((a, top, b, bot)); d = ImageDraw.Draw(c)
+    d.rectangle((x0 - a - 6, y0 - top - 6, x1 - a + 6, y1 - top + 6), outline=(220, 0, 0), width=4)
+    s = W / c.width; c = c.resize((W, int(c.height * s)), Image.LANCZOS)
+    lab = Image.new('RGB', (W, 40), 'white'); ImageDraw.Draw(lab).text((8, 6), '%s   p. %d%s' % (r['sid'], pm.printed(n), ('   word %s of the boxed line' % r['boxkind'][6:].split('/')[0]
+                                              if r['boxkind'].startswith('line') else '')), fill='black', font=FONT)
+    out = Image.new('RGB', (W, 40 + c.height), 'white'); out.paste(lab, (0, 0)); out.paste(c, (0, 40)); return out
+def sheet(rows, tag):
+    for k in range(0, len(rows), 8):
+        part = rows[k:k + 8]
+        for j, r in enumerate(part): r['sid'] = '%s-%02d-%02d' % (tag, k // 8 + 1, j + 1)
+        ims = [crop(r) for r in part]; H = sum(i.height + 16 for i in ims)
+        sh = Image.new('RGB', (1400, H), 'white'); y = 0
+        for i in ims: sh.paste(i, (0, y)); y += i.height + 16
+        sh.save(os.path.join(OUT, 'aall-%s-%02d.png' % (tag, k // 8 + 1)))
+def spot(n, tag):
+    im = Image.open(os.path.join(pm.IMG, '%04d.jpg' % n)).convert('RGB'); m = im.height // 2
+    for half, box in (('a', (0, 0, im.width, m + 60)), ('b', (0, m - 60, im.width, im.height))):
+        c = im.crop(box); c = c.resize((1600, int(c.height * 1600 / c.width)), Image.LANCZOS)
+        c.save(os.path.join(OUT, 'aall-%s-spot-%s.png' % (tag, half)))
+if __name__ == '__main__' and sys.argv[1:2] == ['pilot']:
+    random.seed(int(sys.argv[2]) if len(sys.argv) > 2 else 11); tag = 'p1'
+    pick = lambda cond, k: random.sample([r for r in R if cond(r)], k)
+    body = lambda r: 11 <= int(r['pdf']) <= 373
+    S = []
+    S += [dict(r, why='open-split') for r in pick(lambda r: r['class'] == 'split' and body(r), 10)]
+    S += [dict(r, why='open-alone') for r in pick(lambda r: r['class'] == 'alone' and not r['rb'].endswith('-'), 3)]
+    S += [dict(r, why='open-notemark') for r in pick(lambda r: r['class'] == 'notemark', 2)]
+    S += [dict(r, why='audit-two-against') for r in pick(lambda r: r['class'] == 'two-against', 6)]
+    S += [dict(r, why='audit-maj-ts') for r in pick(lambda r: r['class'] == 'maj-ts' and r['nb'] and L(r['nb']) != L(r['rb']), 4)]
+    S += [dict(r, why='audit-maj-nb') for r in pick(lambda r: r['class'] == 'maj-nb' and r['ts'] and L(r['ts']) != L(r['rb']), 4)]
+    for cl in ('division', 'mark', 'sv-shared', 'equiv'):
+        S += [dict(r, why='audit-' + cl) for r in pick(lambda r, cl=cl: r['class'] == cl, 2 if cl in ('division', 'mark') else 1)]
+    S += [dict(r, why='smallcaps') for r in pick(lambda r: r['sc'] == '1', 3)]
+    S += [dict(r, why='control') for r in pick(lambda r: r['class'] == 'agree' and len(L(r['rb'])) >= 7 and r['zone'] == 'body', 2)]
+    random.shuffle(S); sheet(S, tag); spot(131, tag)
+    with open(os.path.join(KEYD, tag + '-key.tsv'), 'w', encoding='utf-8') as f:
+        f.write('sid\tid\tpdf\tpage\tzone\twhy\tclass\trb\tnb\tts\tsc\n')
+        for r in S: f.write('\t'.join([r['sid'], r['id'], r['pdf'], str(pm.printed(int(r['pdf']))), r['zone'], r['why'],
+                                       r['class'], r['rb'], r['nb'], r['ts'], r['sc']]) + '\n')
+    print(len(S), 'crops on', (len(S) + 7) // 8, 'sheets; spot page PDF 131;', os.path.join(KEYD, tag + '-key.tsv'))
